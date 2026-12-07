@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Patchday — Generation 01</title>
+  <style>
+    @font-face {
+      font-family: "Fraunces";
+      src: url("/fonts/Fraunces.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Fraunces";
+      src: url("/fonts/Fraunces-Italic.ttf") format("truetype");
+      font-weight: 100 900;
+      font-style: italic;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "DM Sans";
+      src: url("/fonts/DMSans.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("/fonts/JetBrainsMono.ttf") format("truetype");
+      font-weight: 100 800;
+      font-display: swap;
+    }
+
+    :root {
+      --paper: #F5F1E8;
+      --paper-deep: #EAE3D2;
+      --ink: #141311;
+      --ink-muted: #57524A;
+      --rule: #D6CEBE;
+      --signal: #E64A19;
+      --cobalt: #1E4E79;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "DM Sans", sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background: var(--signal);
+      color: var(--paper);
+    }
+
+    #field {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      cursor: crosshair;
+    }
+
+    .specimen {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: clamp(24px, 4vw, 56px);
+      pointer-events: none;
+    }
+
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 16px;
+      gap: 16px;
+    }
+
+    .wordmark {
+      font-family: "Fraunces", Georgia, serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+    }
+
+    .stamp {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero {
+      align-self: center;
+      max-width: 780px;
+      padding: clamp(24px, 5vh, 64px) 0;
+    }
+
+    h1 {
+      font-family: "Fraunces", Georgia, serif;
+      font-weight: 600;
+      font-size: clamp(2.75rem, 7.2vw, 5.5rem);
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      margin: 0 0 24px 0;
+      text-wrap: balance;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--signal);
+      font-weight: 500;
+    }
+
+    .lede {
+      font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+      line-height: 1.55;
+      color: var(--ink-muted);
+      max-width: 54ch;
+      margin: 0 0 32px 0;
+    }
+
+    .interactive-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border: 1px solid var(--rule);
+      background: rgba(245, 241, 232, 0.86);
+      border-radius: 999px;
+      font-size: 0.88rem;
+      color: var(--ink);
+      pointer-events: auto;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: var(--signal);
+    }
+
+    .clear-btn {
+      margin-left: 4px;
+      padding: 4px 10px;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 999px;
+      font: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .clear-btn:hover {
+      border-color: var(--ink);
+    }
+
+    .colophon {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-top: 1px solid var(--rule);
+      padding-top: 16px;
+      padding-right: 396px;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+
+    .colophon-meta {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 960px) {
+      .colophon {
+        padding-right: 0;
+        padding-bottom: 76px;
+      }
+      .masthead {
+        flex-direction: column;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="field" aria-label="Interactive risograph geometric canvas"></canvas>
+
+  <main class="specimen">
+    <header class="masthead">
+      <div class="wordmark">Patchday</div>
+      <div class="stamp">SPECIMEN GEN-001 · UNMUTATED ORIGINAL</div>
+    </header>
+
+    <section class="hero">
+      <h1>The internet <em>rewrites</em> this page tomorrow.</h1>
+      <p class="lede">
+        Every 24 hours, the top crowd suggestion becomes reality. Pitch a wild redesign, a hidden mini-game, or total visual chaos from the corner panel—an isolated AI applies the winner at midnight UTC and archives every generation forever.
+      </p>
+      <div class="interactive-hint">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Click anywhere on the paper to press an ink stamp (<span id="stamp-count">0</span> pressed)</span>
+        <button class="clear-btn" id="clear-stamps" type="button">Reset paper</button>
+      </div>
+    </section>
+
+    <footer class="colophon">
+      <span>Genesis edition · Warm archival paper &amp; kinetic geometric ink</span>
+      <span class="colophon-meta">SANDBOXED · ZERO NETWORK · REPLAYABLE</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("field");
+      const ctx = canvas.getContext("2d");
+      const countEl = document.getElementById("stamp-count");
+      const clearBtn = document.getElementById("clear-stamps");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      let w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pointer = { x: -999, y: -999 };
+      const stamps = [];
+      const shapes = [
+        { rx: 0.78, ry: 0.28, r: 124, color: "rgba(230, 74, 25, 0.21)", kind: "circle", phase: 0.2 },
+        { rx: 0.84, ry: 0.44, r: 94, color: "rgba(30, 78, 121, 0.24)", kind: "ring", phase: 1.7 },
+        { rx: 0.72, ry: 0.62, r: 68, color: "rgba(20, 19, 17, 0.11)", kind: "square", phase: 3.1 },
+        { rx: 0.90, ry: 0.70, r: 54, color: "rgba(230, 74, 25, 0.26)", kind: "ring", phase: 4.4 },
+      ];
+
+      function resize() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resize);
+      window.addEventListener("pointermove", (e) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+      });
+      canvas.addEventListener("click", (e) => {
+        const palette = [
+          "rgba(230, 74, 25, 0.22)",
+          "rgba(30, 78, 121, 0.20)",
+          "rgba(20, 19, 17, 0.14)",
+        ];
+        stamps.push({
+          x: e.clientX,
+          y: e.clientY,
+          r: 18 + (stamps.length % 4) * 10,
+          targetR: 26 + (stamps.length % 5) * 12,
+          color: palette[stamps.length % palette.length],
+          ring: stamps.length % 2 === 1,
+          angle: (stamps.length * 0.7) % Math.PI,
+        });
+        if (stamps.length > 60) stamps.shift();
+        countEl.textContent = String(stamps.length);
+      });
+      clearBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        stamps.length = 0;
+        countEl.textContent = "0";
+      });
+
+      function draw(t) {
+        ctx.clearRect(0, 0, w, h);
+
+        // Subtle archival registration ticks along right margin
+        ctx.strokeStyle = "rgba(20, 19, 17, 0.08)";
+        ctx.lineWidth = 1;
+        for (let y = 80; y < h - 80; y += 48) {
+          ctx.beginPath();
+          ctx.moveTo(w - 28, y);
+          ctx.lineTo(w - 16, y);
+          ctx.stroke();
+        }
+
+        const time = reducedMotion ? 0 : t * 0.0005;
+        for (const s of shapes) {
+          const baseX = s.rx * w + Math.sin(time + s.phase) * 14;
+          const baseY = s.ry * h + Math.cos(time * 0.8 + s.phase) * 12;
+          const dx = pointer.x - baseX;
+          const dy = pointer.y - baseY;
+          const dist = Math.hypot(dx, dy) || 1;
+          const pull = dist < 260 ? (1 - dist / 260) * 18 : 0;
+          const x = baseX - (dx / dist) * pull;
+          const y = baseY - (dy / dist) * pull;
+
+          ctx.save();
+          ctx.translate(x, y);
+          if (s.kind === "circle") {
+            ctx.fillStyle = s.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (s.kind === "ring") {
+            ctx.strokeStyle = s.color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, s.r, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.rotate(time * 0.35 + s.phase);
+            ctx.fillStyle = s.color;
+            ctx.fillRect(-s.r / 2, -s.r / 2, s.r, s.r);
+          }
+          ctx.restore();
+        }
+
+        for (const st of stamps) {
+          if (!reducedMotion && st.r < st.targetR) {
+            st.r += (st.targetR - st.r) * 0.16;
+          }
+          ctx.save();
+          ctx.translate(st.x, st.y);
+          ctx.rotate(st.angle);
+          if (st.ring) {
+            ctx.strokeStyle = st.color;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = st.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      resize();
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>

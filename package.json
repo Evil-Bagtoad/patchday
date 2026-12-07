@@ -1,0 +1,17 @@
+{
+  "name": "patchday",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A crowd-mutating website where visitors pitch $1 changes and an isolated AI applies one winning mutation per day.",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "mutate": "node scripts/mutate.mjs",
+    "smoke-test": "node scripts/smoke-test.mjs",
+    "capture": "node scripts/capture-screenshots.mjs"
+  }
+}

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Patchday — One Crowd Mutation Per Day</title>
+  <meta name="description" content="A live website rewritten once a day by the top crowd suggestion. Pay $1 to pitch tomorrow's mutation inside a strictly sandboxed canvas." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <!-- Full-viewport strictly sandboxed living canvas -->
+  <iframe
+    id="canvas-frame"
+    class="canvas-frame"
+    src="/canvas/live"
+    title="Patchday live crowd-mutated canvas"
+    sandbox="allow-scripts"
+    referrerpolicy="no-referrer"
+  ></iframe>
+
+  <!-- Whisper-quiet banner shown only when time-traveling to an archived generation -->
+  <div id="archive-banner" class="archive-banner" hidden role="status" aria-live="polite">
+    <span class="archive-banner-text" id="archive-banner-text">Viewing Generation 01</span>
+    <button type="button" class="archive-return-btn" id="return-live-btn">Return to live</button>
+  </div>
+
+  <!-- Protected floating dock (bottom-right) -->
+  <aside class="dock" aria-label="Patchday controls">
+    <div class="dock-meta" id="dock-meta">
+      <span class="live-indicator" aria-hidden="true"></span>
+      <span class="dock-gen" id="dock-gen">GEN 01</span>
+      <span class="dock-sep" aria-hidden="true">/</span>
+      <span class="dock-timer" id="dock-timer" title="Time until next daily AI patch">--:--:--</span>
+    </div>
+    <button
+      type="button"
+      id="open-drawer-btn"
+      class="dock-cta"
+      aria-controls="side-drawer"
+      aria-expanded="false"
+    >
+      <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M13.5 3.5l3 3-8.5 8.5-4 1 1-4 8.5-8.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <span>Suggest a change</span>
+      <span class="dock-count" id="dock-count" aria-label="Queued suggestions">0</span>
+    </button>
+  </aside>
+
+  <!-- Backdrop for slide-over drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+  <!-- Protected slide-over side drawer -->
+  <section
+    id="side-drawer"
+    class="drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-title"
+    hidden
+  >
+    <header class="drawer-header">
+      <div class="drawer-title-group">
+        <h2 id="drawer-title" class="drawer-title">Patchday Queue</h2>
+        <p class="drawer-sub">
+          <span id="drawer-gen-label">GEN 01</span> · Next patch in <span id="drawer-timer" class="mono-num">--:--:--</span>
+        </p>
+      </div>
+      <button type="button" id="close-drawer-btn" class="icon-btn" aria-label="Close panel">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </header>
+
+    <nav class="drawer-tabs" role="tablist" aria-label="Panel sections">
+      <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="queue" id="tab-queue">
+        Queue <span class="tab-count" id="tab-queue-count">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="history" id="tab-history">
+        History <span class="tab-count" id="tab-history-count">1</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sandbox" id="tab-sandbox">
+        Sandbox
+      </button>
+    </nav>
+
+    <div class="drawer-body">
+      <!-- QUEUE PANEL -->
+      <div id="panel-queue" class="tab-panel" role="tabpanel" aria-labelledby="tab-queue">
+        <div class="composer-wrap">
+          <div class="composer-bar">
+            <p class="composer-lead">Top-voted suggestion wins tomorrow's AI patch.</p>
+            <button type="button" id="toggle-composer-btn" class="primary-btn">
+              Pitch a change · $1
+            </button>
+          </div>
+
+          <form id="pitch-form" class="pitch-form" hidden novalidate>
+            <label class="field-label" for="pitch-prompt">Describe the change</label>
+            <textarea
+              id="pitch-prompt"
+              name="prompt"
+              rows="3"
+              maxlength="280"
+              placeholder="e.g. Add a playable retro pong match across the top half of the page..."
+              required
+            ></textarea>
+            <div class="field-meta">
+              <span class="field-hint">Canvas-only · No external URLs or scripts</span>
+              <span id="char-counter" class="char-counter mono-num">0 / 280</span>
+            </div>
+
+            <div class="form-row">
+              <div class="handle-wrap">
+                <label class="field-label" for="pitch-handle">Handle (optional)</label>
+                <input
+                  id="pitch-handle"
+                  name="handle"
+                  type="text"
+                  maxlength="32"
+                  placeholder="anonymous"
+                  autocomplete="nickname"
+                />
+              </div>
+              <fieldset class="tier-fieldset">
+                <legend class="field-label">Submission tier</legend>
+                <div class="tier-group">
+                  <label class="tier-option">
+                    <input type="radio" name="tier" value="standard" checked />
+                    <span>$1 Pitch</span>
+                  </label>
+                  <label class="tier-option">
+                    <input type="radio" name="tier" value="boosted" />
+                    <span>$3 (+3 votes)</span>
+                  </label>
+                </div>
+              </fieldset>
+            </div>
+
+            <div id="pitch-error" class="inline-error" role="alert" hidden></div>
+
+            <div class="form-actions">
+              <button type="button" id="cancel-pitch-btn" class="ghost-btn">Cancel</button>
+              <button type="submit" id="submit-pitch-btn" class="primary-btn">
+                Pay $1 &amp; queue pitch
+              </button>
+            </div>
+            <p class="checkout-note">Prototype test checkout active — Stripe Checkout connects in production.</p>
+          </form>
+        </div>
+
+        <div id="queue-feedback" class="feedback-toast" role="status" aria-live="polite" hidden></div>
+
+        <ul id="suggestion-list" class="suggestion-list" aria-label="Queued suggestions"></ul>
+
+        <div id="queue-empty" class="empty-state" hidden>
+          <p class="empty-title">The queue is wide open.</p>
+          <p class="empty-body">Be the first to pitch tomorrow's mutation—whatever lands at #1 ships at midnight UTC.</p>
+        </div>
+      </div>
+
+      <!-- HISTORY PANEL -->
+      <div id="panel-history" class="tab-panel" role="tabpanel" aria-labelledby="tab-history" hidden>
+        <p class="panel-intro">Every daily mutation is archived as a frozen snapshot. Select any generation to inspect it inside the sandbox.</p>
+        <ul id="history-list" class="history-list" aria-label="Past generations"></ul>
+      </div>
+
+      <!-- SANDBOX PANEL -->
+      <div id="panel-sandbox" class="tab-panel" role="tabpanel" aria-labelledby="tab-sandbox" hidden>
+        <p class="panel-intro">The AI can rewrite the entire canvas, but it cannot reach this panel, payments, or your browser session.</p>
+        <dl class="rules-list">
+          <div class="rule-item">
+            <dt>Sandboxed iframe boundary</dt>
+            <dd>The canvas renders inside <code class="inline-code">sandbox="allow-scripts"</code> without <code class="inline-code">allow-same-origin</code> or <code class="inline-code">allow-top-navigation</code>.</dd>
+          </div>
+          <div class="rule-item">
+            <dt>Zero outbound network</dt>
+            <dd>Strict CSP enforces <code class="inline-code">connect-src 'none'</code> and blocks external scripts, stylesheets, images, and form submissions.</dd>
+          </div>
+          <div class="rule-item">
+            <dt>Zero-secret daily runner</dt>
+            <dd>Mutations run in a throwaway GitHub Action with write access limited to <code class="inline-code">canvas/</code> and no production credentials.</dd>
+          </div>
+          <div class="rule-item">
+            <dt>Headless smoke test &amp; rollback</dt>
+            <dd>Every candidate build is verified in headless Chromium for runtime errors and blank renders before publishing. Failures roll back automatically.</dd>
+          </div>
+        </dl>
+        <div class="csp-box">
+          <div class="csp-label">Active Canvas CSP</div>
+          <code id="active-csp" class="csp-value"></code>
+        </div>
+      </div>
+    </div>
+
+    <footer class="drawer-footer">
+      <span class="footer-note">Shell locked · Canvas isolated</span>
+      <button type="button" id="demo-mutate-btn" class="demo-btn" hidden>
+        Simulate daily patch now
+      </button>
+    </footer>
+  </section>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

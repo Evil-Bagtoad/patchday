@@ -1,0 +1,15 @@
+name = "patchday"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "../../public"
+
+# Bind a Cloudflare D1 database for suggestions, votes, generations, and Stripe receipts.
+# Run: wrangler d1 create patchday-db && wrangler d1 execute patchday-db --file=./deploy/cloudflare/schema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "patchday-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+CANVAS_ORIGIN = "https://canvas.patchday.example"
+STRIPE_PRICE_STANDARD_CENTS = "100"
+STRIPE_PRICE_BOOST_CENTS = "300"

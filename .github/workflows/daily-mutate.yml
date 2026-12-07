@@ -1,0 +1,45 @@
+name: Daily AI Mutation
+
+on:
+  schedule:
+    # Runs every day at 00:00 UTC
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mutate-canvas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run isolated canvas mutation + security gate + Chromium smoke test
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: node scripts/mutate.mjs --api
+
+      - name: Verify only canvas/generations/ changed
+        run: |
+          CHANGED=$(git status --porcelain | awk '{print $2}')
+          for f in $CHANGED; do
+            if [[ "$f" != canvas/generations/* ]]; then
+              echo "Refusing mutation outside canvas/generations/: $f"
+              exit 1
+            fi
+          done
+
+      - name: Commit new generation snapshot
+        run: |
+          git config user.name "patchday-bot"
+          git config user.email "patchday-bot@users.noreply.github.com"
+          git add canvas/generations/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(canvas): publish daily crowd mutation"
+            git push
+          fi
