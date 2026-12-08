@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Patchday — Generation 002</title>
+  <style>
+    @font-face { font-family: "Fraunces"; src: url("/fonts/Fraunces.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: "Fraunces"; src: url("/fonts/Fraunces-Italic.ttf") format("truetype"); font-weight: 100 900; font-style: italic; font-display: swap; }
+    @font-face { font-family: "DM Sans"; src: url("/fonts/DMSans.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("/fonts/JetBrainsMono.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; width: 100%; height: 100%;
+      background: #0B101D; color: #EDE9DF;
+      font-family: "DM Sans", sans-serif; overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; cursor: crosshair; }
+    .stage {
+      position: relative; z-index: 1; min-height: 100vh;
+      display: grid; grid-template-rows: auto 1fr auto;
+      padding: clamp(24px, 4vw, 56px); pointer-events: none;
+    }
+    .top {
+      display: flex; justify-content: space-between; align-items: baseline;
+      border-bottom: 1px solid rgba(237, 233, 223, 0.14); padding-bottom: 16px; gap: 16px;
+    }
+    .brand { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 1.35rem; letter-spacing: -0.02em; }
+    .meta { font-family: "JetBrains Mono", monospace; font-size: 0.78rem; color: #9BA7C0; font-variant-numeric: tabular-nums; }
+    .center { align-self: center; max-width: 760px; padding: clamp(24px, 5vh, 64px) 0; }
+    h1 {
+      font-family: "Fraunces", Georgia, serif; font-weight: 600;
+      font-size: clamp(2.8rem, 7vw, 5.4rem); line-height: 0.98;
+      letter-spacing: -0.03em; margin: 0 0 22px; text-wrap: balance;
+    }
+    h1 em { font-style: italic; color: #F59E0B; font-weight: 500; }
+    .prompt-quote {
+      margin: 0 0 28px; padding: 16px 20px;
+      border: 1px solid rgba(237, 233, 223, 0.14); border-radius: 12px;
+      background: rgba(11, 16, 29, 0.72);
+      font-size: clamp(1rem, 1.6vw, 1.18rem); line-height: 1.55; color: #EDE9DF;
+      max-width: 58ch;
+    }
+    .prompt-by {
+      display: block; margin-top: 10px;
+      font-family: "JetBrains Mono", monospace; font-size: 0.78rem; color: #9BA7C0;
+    }
+    .hint {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 9px 16px; border: 1px solid rgba(237, 233, 223, 0.14); border-radius: 999px;
+      background: rgba(11, 16, 29, 0.8); font-size: 0.86rem; color: #9BA7C0;
+      pointer-events: auto;
+    }
+    .hint-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: #F59E0B; }
+    .bottom {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      border-top: 1px solid rgba(237, 233, 223, 0.14); padding-top: 16px; padding-right: 396px;
+      font-size: 0.82rem; color: #9BA7C0;
+    }
+    @media (max-width: 960px) {
+      .bottom { padding-right: 0; padding-bottom: 76px; }
+      .top { flex-direction: column; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky" aria-label="Interactive drifting constellation field"></canvas>
+  <main class="stage">
+    <header class="top">
+      <div class="brand">Patchday</div>
+      <div class="meta">SPECIMEN GEN-002 · MUTATED BY @stargazer</div>
+    </header>
+    <section class="center">
+      <h1>Midnight <em>Observatory</em></h1>
+      <blockquote class="prompt-quote">
+        &ldquo;Turn the background into a midnight observatory with drifting constellations that connect when your mouse passes nearby.&rdquo;
+        <span class="prompt-by">Winning prompt · Applied automatically by isolated runner</span>
+      </blockquote>
+      <div class="hint">
+        <span class="hint-dot" aria-hidden="true"></span>
+        <span>Move pointer to link nearby stars · Click to launch a new star (<span id="star-count">72</span> active)</span>
+      </div>
+    </section>
+    <footer class="bottom">
+      <span>Generation 002 · Midnight Observatory</span>
+      <span class="meta">SANDBOXED · ZERO NETWORK · ARCHIVED</span>
+    </footer>
+  </main>
+  <script>
+    (() => {
+      const c = document.getElementById("sky");
+      const ctx = c.getContext("2d");
+      const countEl = document.getElementById("star-count");
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const ptr = { x: -999, y: -999 };
+      const stars = [];
+
+      function seed() {
+        stars.length = 0;
+        for (let i = 0; i < 72; i++) {
+          stars.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            vx: (Math.random() - 0.5) * 0.28,
+            vy: (Math.random() - 0.5) * 0.28,
+            r: 1.1 + Math.random() * 1.9,
+          });
+        }
+        countEl.textContent = String(stars.length);
+      }
+
+      function resize() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        c.width = Math.floor(w * dpr);
+        c.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (stars.length === 0) seed();
+      }
+
+      window.addEventListener("resize", resize);
+      window.addEventListener("pointermove", (e) => { ptr.x = e.clientX; ptr.y = e.clientY; });
+      c.addEventListener("click", (e) => {
+        stars.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4, r: 2.3 });
+        if (stars.length > 140) stars.shift();
+        countEl.textContent = String(stars.length);
+      });
+
+      function frame() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < stars.length; i++) {
+          const a = stars[i];
+          if (!reduced) {
+            a.x = (a.x + a.vx + w) % w;
+            a.y = (a.y + a.vy + h) % h;
+          }
+          for (let j = i + 1; j < stars.length; j++) {
+            const b = stars[j];
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d < 130) {
+              ctx.strokeStyle = "rgba(237, 233, 223, " + ((1 - d / 130) * 0.22).toFixed(3) + ")";
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+            }
+          }
+          const dp = Math.hypot(a.x - ptr.x, a.y - ptr.y);
+          if (dp < 190) {
+            ctx.strokeStyle = "rgba(245, 158, 11, " + ((1 - dp / 190) * 0.65).toFixed(3) + ")";
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(ptr.x, ptr.y);
+            ctx.stroke();
+          }
+          ctx.fillStyle = dp < 190 ? "#F59E0B" : "rgba(237, 233, 223, 0.85)";
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(frame);
+      }
+
+      resize();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
